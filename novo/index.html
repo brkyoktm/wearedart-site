@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<style>*,*::before,*::after{box-sizing:border-box}body{margin:0}[hidden]{display:none!important}</style>
+</head>
+<body>
+<title>Novo Teslim Takibi</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* Layout: tek sütun takip sayfası — üstte özet şeridi, altında doktor bazlı teslim listeleri */
+:root {
+  --bg: #f5f7fa; --surface: #ffffff; --ink: #172033; --muted: #5f6b80; --line: #dde3ec;
+  --accent: #1f5fbf; --accent-soft: #e6eefb;
+  --ok: #17803d; --ok-bg: #dcf5e4; --rev: #8a5a00; --rev-bg: #fff1d1;
+  --edit: #1e46b0; --edit-bg: #dde8ff; --wait: #556070; --wait-bg: #e7eaef;
+  --display: "Schibsted Grotesk", "Helvetica Neue", Arial, sans-serif;
+  --body: "Inter", -apple-system, "Segoe UI", Arial, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0f141d; --surface: #171e2a; --ink: #e8edf5; --muted: #9aa6ba; --line: #2a3344;
+  --accent: #7fb0ff; --accent-soft: #1d2a44;
+  --ok: #6fdc95; --ok-bg: #163524; --rev: #f3c461; --rev-bg: #3a2d12;
+  --edit: #9cb8ff; --edit-bg: #1f2c4d; --wait: #aab3c2; --wait-bg: #262e3b; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0f141d; --surface: #171e2a; --ink: #e8edf5; --muted: #9aa6ba; --line: #2a3344;
+  --accent: #7fb0ff; --accent-soft: #1d2a44;
+  --ok: #6fdc95; --ok-bg: #163524; --rev: #f3c461; --rev-bg: #3a2d12;
+  --edit: #9cb8ff; --edit-bg: #1f2c4d; --wait: #aab3c2; --wait-bg: #262e3b; color-scheme: dark }
+
+body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 15px; line-height: 1.5; }
+.wrap { max-width: 1040px; margin: 0 auto; padding-block: 40px 64px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 28px; }
+h1, h2 { font-family: var(--display); text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(1.6rem, 4vw, 2.3rem); font-weight: 700; letter-spacing: -0.01em; }
+.eyebrow { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+header { display: grid; gap: 8px; }
+.meta { color: var(--muted); display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; }
+.meta a { color: var(--accent); font-weight: 500; text-decoration: none; }
+.meta a:hover { text-decoration: underline; }
+.num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+
+/* özet */
+.summary { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 22px; display: grid; gap: 16px; }
+.tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.tile { display: grid; gap: 2px; }
+.tile b { font-family: var(--display); font-size: 1.9rem; line-height: 1.1; }
+.tile span { color: var(--muted); font-size: 13px; }
+.tile.big b { color: var(--ok); }
+.bar { display: flex; height: 10px; border-radius: 6px; overflow: hidden; background: var(--wait-bg); }
+.bar i { display: block; height: 100%; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--muted); }
+.legend span::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 6px; background: var(--c); }
+
+/* filtreler */
+.filters { display: grid; gap: 12px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { font: inherit; font-size: 13.5px; border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+  padding: 6px 12px; border-radius: 999px; cursor: pointer; }
+.chip:hover { border-color: var(--accent); }
+.chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+.chip:focus-visible, .search:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.search { font: inherit; width: 100%; max-width: 360px; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line);
+  background: var(--surface); color: var(--ink); }
+
+/* doktor blokları */
+.doctors { display: grid; gap: 14px; }
+details.doc { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+details.doc > summary { list-style: none; cursor: pointer; padding: 16px 20px; display: grid;
+  grid-template-columns: minmax(0, 1fr) auto; gap: 6px 16px; align-items: center; }
+details.doc > summary::-webkit-details-marker { display: none; }
+.docname { font-family: var(--display); font-size: 1.15rem; font-weight: 700; }
+.docsub { color: var(--muted); font-size: 13px; grid-column: 1; }
+.docprog { grid-column: 2; grid-row: 1 / span 2; display: grid; gap: 6px; justify-items: end; min-width: 140px; }
+.docprog .bar { width: 140px; height: 6px; }
+.docprog small { color: var(--muted); font-size: 12.5px; }
+.chev { transition: transform .15s; display: inline-block; margin-left: 6px; color: var(--muted); }
+details[open] .chev { transform: rotate(90deg); }
+
+.tbl { overflow-x: auto; border-top: 1px solid var(--line); }
+table { width: 100%; border-collapse: collapse; }
+th { text-align: left; font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 600;
+  padding: 10px 14px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+td { padding: 10px 14px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+tr:last-child td { border-bottom: 0; }
+td.n { color: var(--muted); width: 2.5em; }
+td.konu { min-width: 220px; }
+td.fmt { color: var(--muted); font-size: 13px; white-space: nowrap; }
+td.act { text-align: right; white-space: nowrap; }
+.pill { display: inline-block; font-size: 12.5px; font-weight: 600; padding: 3px 10px; border-radius: 999px; white-space: nowrap; color: var(--c); background: var(--b); }
+.watch { display: inline-flex; align-items: center; gap: 6px; color: var(--accent); background: var(--accent-soft);
+  font-weight: 600; font-size: 13px; text-decoration: none; padding: 6px 12px; border-radius: 8px; }
+.watch:hover { filter: brightness(.96); }
+.none { color: var(--muted); font-size: 13px; }
+.empty { color: var(--muted); padding: 24px; text-align: center; background: var(--surface); border: 1px dashed var(--line); border-radius: 14px; }
+footer { color: var(--muted); font-size: 13px; display: grid; gap: 6px; max-width: 70ch; }
+footer b { color: var(--ink); font-weight: 600; }
+
+@media (max-width: 640px) {
+  .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  details.doc > summary { grid-template-columns: minmax(0, 1fr); }
+  .docprog { grid-column: 1; grid-row: auto; justify-items: start; }
+  td.fmt, th.fmt { display: none; }
+  td.konu { min-width: 0; }
+  td, th { padding: 10px; }
+}
+@media (prefers-reduced-motion: reduce) { .chev { transition: none; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Novo · Doktor İçerik Serisi</div>
+    <h1>Video Teslim Takibi</h1>
+    <div class="meta">
+      <span>Son güncelleme: <b id="upd">—</b></span>
+      <a id="drive" href="https://drive.google.com/drive/folders/1c4iSMuYlt8FcKyavV9piOX9cSCJt8Rqi" target="_blank" rel="noopener">Tüm teslimler: Drive klasörü ↗</a>
+    </div>
+  </header>
+
+  <section class="summary" aria-label="Özet">
+    <div class="tiles">
+      <div class="tile big"><b class="num" id="t-del">—</b><span>Teslim edildi</span></div>
+      <div class="tile"><b class="num" id="t-edit">—</b><span>Kurguda</span></div>
+      <div class="tile"><b class="num" id="t-wait">—</b><span>Kurguya başlanmadı</span></div>
+      <div class="tile"><b class="num" id="t-all">—</b><span>Toplam video</span></div>
+    </div>
+    <div class="bar" id="bar"></div>
+    <div class="legend" id="legend"></div>
+  </section>
+
+  <section class="filters" aria-label="Filtreler">
+    <div class="chips" id="docChips"></div>
+    <div class="chips" id="stChips"></div>
+    <input class="search" id="q" type="search" placeholder="Konu ara (ör. longevity, kolesterol)" autocomplete="off">
+  </section>
+
+  <section class="doctors" id="list"><div class="empty">Liste yükleniyor…</div></section>
+
+  <footer>
+    <div><b>Final</b>: teslim edildi, onaylı son hali. <b>Revize</b>: geri bildirimle güncellenip teslim edildi, link revize dosyaya gider. <b>Edit aşamasında</b>: kurgusu sürüyor. <b>Edit aşamasına geçilmedi</b>: çekildi, kurguya başlanmadı.</div>
+    <div>Videolar teslim edildikçe bu sayfa güncellenir ve link eklenir. Hazırlayan: DART.</div>
+  </footer>
+</div>
+
+<script>
+const ST = {
+  "Final":                    { c: "--ok",   b: "--ok-bg",   label: "Final" },
+  "Revize":                   { c: "--rev",  b: "--rev-bg",  label: "Revize" },
+  "Edit Aşamasında":          { c: "--edit", b: "--edit-bg", label: "Edit aşamasında" },
+  "Edit Aşamasına Geçilmedi": { c: "--wait", b: "--wait-bg", label: "Edit aşamasına geçilmedi" },
+};
+const DELIVERED = s => s === "Final" || s === "Revize";
+let DATA = [], fDoc = "Tümü", fSt = "Tümü", q = "";
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const norm = s => s.toLocaleLowerCase("tr").normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/ı/g, "i");
+const pill = s => `<span class="pill" style="--c:var(${ST[s].c});--b:var(${ST[s].b})">${ST[s].label}</span>`;
+function barHTML(rows) {
+  const n = rows.length || 1;
+  return Object.keys(ST).map(s => { const k = rows.filter(r => r.durum === s).length;
+    return k ? `<i style="width:${k / n * 100}%;background:var(${ST[s].c})" title="${ST[s].label}: ${k}"></i>` : ""; }).join("");
+}
+function chips(el, items, cur, set) {
+  el.innerHTML = items.map(([v, l]) => `<button class="chip" type="button" data-v="${esc(v)}" aria-pressed="${v === cur}">${esc(l)}</button>`).join("");
+  el.onclick = e => { const b = e.target.closest(".chip"); if (b) { set(b.dataset.v); render(); } };
+}
+function render() {
+  const docs = [...new Set(DATA.map(r => r.doktor))];
+  chips($("docChips"), [["Tümü", "Tüm doktorlar"], ...docs.map(d => [d, d])], fDoc, v => fDoc = v);
+  chips($("stChips"), [["Tümü", "Tüm durumlar"], ["Teslim", "Teslim edilenler"], ...Object.keys(ST).map(s => [s, ST[s].label])], fSt, v => fSt = v);
+  const nq = norm(q.trim());
+  const out = docs.filter(d => fDoc === "Tümü" || d === fDoc).map(d => {
+    const all = DATA.filter(r => r.doktor === d);
+    const rows = all.map((r, i) => ({ ...r, i: i + 1 })).filter(r =>
+      (fSt === "Tümü" || (fSt === "Teslim" ? DELIVERED(r.durum) : r.durum === fSt)) && (!nq || norm(r.konu).includes(nq)));
+    if (!rows.length) return "";
+    const del = all.filter(r => DELIVERED(r.durum)).length;
+    const fmts = [...new Set(all.map(r => r.format))].join(" · ");
+    return `<details class="doc" open>
+      <summary>
+        <span class="docname">${esc(d)}<span class="chev" aria-hidden="true">›</span></span>
+        <span class="docsub">${all.length} video · ${esc(fmts)}</span>
+        <span class="docprog"><span class="bar">${barHTML(all)}</span><small><span class="num">${del}/${all.length}</span> teslim edildi</small></span>
+      </summary>
+      <div class="tbl"><table>
+        <thead><tr><th>#</th><th>Konu</th><th class="fmt">Format</th><th>Durum</th><th></th></tr></thead>
+        <tbody>${rows.map(r => `<tr>
+          <td class="n num">${r.i}</td>
+          <td class="konu">${esc(r.konu)}</td>
+          <td class="fmt">${esc(r.format)}</td>
+          <td>${pill(r.durum)}</td>
+          <td class="act">${r.link ? `<a class="watch" href="${esc(r.link)}" target="_blank" rel="noopener">İzle ↗</a>` : `<span class="none">Teslim sonrası</span>`}</td>
+        </tr>`).join("")}</tbody></table></div>
+    </details>`;
+  }).join("");
+  $("list").innerHTML = out || `<div class="empty">Bu filtreyle eşleşen video yok.</div>`;
+}
+function summary() {
+  const c = s => DATA.filter(r => r.durum === s).length;
+  $("t-del").textContent = c("Final") + c("Revize");
+  $("t-edit").textContent = c("Edit Aşamasında");
+  $("t-wait").textContent = c("Edit Aşamasına Geçilmedi");
+  $("t-all").textContent = DATA.length;
+  $("bar").innerHTML = barHTML(DATA);
+  $("legend").innerHTML = Object.keys(ST).map(s => `<span style="--c:var(${ST[s].c})">${ST[s].label} <span class="num">${c(s)}</span></span>`).join("");
+}
+$("q").addEventListener("input", e => { q = e.target.value; render(); });
+fetch("rehber.json", { cache: "no-store" }).then(r => r.json()).then(d => {
+  DATA = d.videolar; $("upd").textContent = d.guncelleme; if (d.drive) $("drive").href = d.drive;
+  summary(); render();
+}).catch(() => { $("list").innerHTML = `<div class="empty">Liste yüklenemedi. Sayfayı yenileyin.</div>`; });
+</script>
+
+</body>
+</html>
