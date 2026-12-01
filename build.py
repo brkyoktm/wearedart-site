@@ -12,4 +12,5 @@ page = ('<!doctype html>\n<html lang="tr">\n<head>\n<meta charset="utf-8">\n'
         '</head>\n<body>\n' + body + '\n</body>\n</html>\n')
 open(os.path.join(HERE, "novo", "index.html"), "w", encoding="utf-8").write(page)
 shutil.copy(os.path.join(SRC, "site", "rehber.json"), os.path.join(HERE, "novo", "rehber.json"))
+shutil.copy(os.path.join(SRC, "site", "dart-logo.png"), os.path.join(HERE, "novo", "dart-logo.png"))
 print("novo/ güncellendi")
