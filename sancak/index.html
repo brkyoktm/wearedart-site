@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Sancak · Krallar Savaşı</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root { --ink:#1b1712; --parch:#f3e6c8; --gold:#e8b84a; --wood:#5a3b22; --red:#b8382c; }
+  * { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+  html, body { width:100%; height:100%; overflow:hidden; background:#16130f; color:var(--parch); font-family:Inter, system-ui, sans-serif; }
+  [hidden] { display:none !important; }
+  canvas#cv { position:fixed; inset:0; width:100%; height:100%; display:block; touch-action:none; cursor:crosshair; }
+  .screen { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; padding:20px;
+    background:radial-gradient(ellipse at 50% 30%, #3a2c1c 0%, #16130f 70%); z-index:20; }
+  .card { width:min(440px, 100%); background:linear-gradient(180deg,#f6ead0,#e9d6ad); color:var(--ink); border-radius:14px; padding:28px 26px;
+    box-shadow:0 20px 60px rgba(0,0,0,.6), inset 0 0 0 3px #b48a4a, inset 0 0 0 6px #f6ead0, inset 0 0 0 7px #b48a4a; }
+  h1 { font-family:Cinzel, serif; font-weight:800; font-size:44px; text-align:center; letter-spacing:.04em; color:#6b1f17; line-height:1; }
+  .sub { font-family:Cinzel, serif; text-align:center; font-size:15px; letter-spacing:.3em; color:#7a5a32; margin:8px 0 22px; }
+  label { display:block; font-size:12px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; color:#7a5a32; margin:14px 0 6px; }
+  input, select { width:100%; font:600 17px Inter, sans-serif; padding:12px 14px; border-radius:9px; border:2px solid #b48a4a; background:#fffaf0; color:var(--ink); outline:none; }
+  input:focus { border-color:#6b1f17; }
+  .row { display:flex; gap:10px; }
+  .btn { display:block; width:100%; margin-top:14px; font:800 16px Inter, sans-serif; letter-spacing:.06em; padding:14px; border:none; border-radius:10px; cursor:pointer;
+    background:linear-gradient(180deg,#c2452f,#8c2a1d); color:#fff3df; box-shadow:0 3px 0 #5e1b12; text-transform:uppercase; }
+  .btn:active { transform:translateY(2px); box-shadow:0 1px 0 #5e1b12; }
+  .btn.alt { background:linear-gradient(180deg,#7a5a32,#5a3b22); box-shadow:0 3px 0 #3a2615; }
+  .btn.small { width:auto; display:inline-block; padding:9px 14px; font-size:13px; margin-top:0; }
+  .btn:disabled { opacity:.45; cursor:default; }
+  .or { text-align:center; margin:18px 0 4px; font-size:12px; color:#7a5a32; letter-spacing:.2em; }
+  .err { color:#a3261b; font-weight:700; font-size:14px; margin-top:10px; min-height:18px; text-align:center; }
+  .code { font-family:Cinzel, serif; font-size:52px; font-weight:800; text-align:center; letter-spacing:.25em; color:#6b1f17; margin:4px 0 2px; }
+  .hint { text-align:center; font-size:13px; color:#7a5a32; }
+  ul.pl { list-style:none; margin:16px 0 6px; }
+  ul.pl li { display:flex; align-items:center; gap:10px; padding:9px 12px; border-radius:8px; background:rgba(122,90,50,.12); margin-bottom:6px; font-weight:600; }
+  .dot { width:16px; height:16px; border-radius:50%; box-shadow:inset 0 0 0 2px rgba(0,0,0,.35); flex:none; }
+  .tag { margin-left:auto; font-size:11px; font-weight:800; letter-spacing:.1em; color:#7a5a32; text-transform:uppercase; }
+  .x { margin-left:6px; cursor:pointer; color:#a3261b; font-weight:800; }
+
+  /* HUD */
+  #hud { position:fixed; inset:0; pointer-events:none; z-index:10; font-family:Inter, sans-serif; }
+  .panel { position:absolute; background:rgba(20,15,10,.72); border:1px solid rgba(232,184,74,.35); border-radius:10px; padding:8px 12px; backdrop-filter:blur(3px); }
+  #res { left:12px; top:12px; display:flex; gap:16px; align-items:center; font-weight:800; font-size:18px; }
+  #res .g { color:var(--gold); }
+  #res small { font-size:11px; color:#c9b48a; font-weight:600; letter-spacing:.08em; display:block; }
+  #timer { left:50%; top:12px; transform:translateX(-50%); font-family:Cinzel, serif; font-weight:800; font-size:22px; letter-spacing:.08em; }
+  #board { right:12px; top:12px; min-width:190px; font-size:14px; }
+  #board .r { display:flex; align-items:center; gap:8px; padding:2px 0; }
+  #board .r b { margin-left:auto; color:var(--gold); }
+  #board .r.me { font-weight:800; }
+  #board .dead { opacity:.45; text-decoration:line-through; }
+  #feed { left:12px; top:76px; font-size:13px; line-height:1.5; max-width:340px; background:none; border:none; padding:0; text-shadow:0 1px 3px #000; }
+  #feed div { animation:fade 6s forwards; }
+  @keyframes fade { 0%,80% { opacity:1 } 100% { opacity:0 } }
+  #build { left:50%; bottom:14px; transform:translateX(-50%); display:flex; gap:8px; pointer-events:auto; padding:8px; }
+  .bb { width:86px; padding:8px 4px 6px; border-radius:8px; border:1px solid rgba(232,184,74,.4); background:rgba(60,40,22,.85); color:var(--parch); text-align:center; cursor:pointer; font:inherit; }
+  .bb:hover { background:rgba(90,60,30,.95); }
+  .bb.no { opacity:.4; }
+  .bb canvas { display:block; margin:0 auto 2px; }
+  .bb .n { font-size:12px; font-weight:800; }
+  .bb .c { font-size:12px; color:var(--gold); font-weight:800; }
+  .bb .k { font-size:10px; color:#c9b48a; }
+  #mini { right:12px; bottom:14px; padding:4px; }
+  #mini canvas { display:block; border-radius:6px; }
+  #respawn { left:50%; top:40%; transform:translate(-50%,-50%); font-family:Cinzel, serif; font-size:30px; text-align:center; padding:18px 28px; }
+  #respawn small { display:block; font-family:Inter, sans-serif; font-size:14px; color:#c9b48a; margin-top:6px; }
+  #help { left:12px; bottom:14px; font-size:12px; color:#c9b48a; line-height:1.5; max-width:260px; }
+  @media (max-width:700px) {
+    #help, #feed { display:none; }
+    .bb { width:68px; } .bb .k { display:none; }
+    #board { min-width:140px; font-size:12px; }
+    #mini canvas { width:110px; height:110px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+
+<div id="hud" hidden>
+  <div id="res" class="panel">
+    <div><small>ALTIN</small><span class="g" id="gold">0</span></div>
+    <div><small>ORDU</small><span id="army">0</span></div>
+    <div><small>MADEN</small><span id="mines">0</span></div>
+  </div>
+  <div id="timer" class="panel">10:00</div>
+  <div id="board" class="panel"></div>
+  <div id="feed" class="panel"></div>
+  <div id="respawn" class="panel" hidden>Kralın düştü<small id="rsec"></small></div>
+  <div id="build" class="panel"></div>
+  <div id="mini" class="panel"><canvas id="mm" width="160" height="160"></canvas></div>
+  <div id="help" class="panel">Fareyle kralını yönet · <b>1–4</b> bina kur (kralın durduğu yere) · Madenlerin başında dur, ele geçir · Ordun otomatik savaşır</div>
+</div>
+
+<div id="sMenu" class="screen">
+  <div class="card">
+    <h1>SANCAK</h1>
+    <div class="sub">KRALLAR SAVAŞI</div>
+    <label>Adın</label>
+    <input id="iName" maxlength="14" placeholder="Kral …" autocomplete="off">
+    <button class="btn" id="bHost">Oda Kur</button>
+    <div class="or">— VEYA ODAYA KATIL —</div>
+    <div class="row">
+      <input id="iCode" maxlength="4" placeholder="KOD" style="text-transform:uppercase; text-align:center; letter-spacing:.3em; font-weight:800">
+      <button class="btn alt" id="bJoin" style="margin-top:0; width:46%">Katıl</button>
+    </div>
+    <div class="err" id="eMenu"></div>
+  </div>
+</div>
+
+<div id="sLobby" class="screen" hidden>
+  <div class="card">
+    <div class="hint">ODA KODU</div>
+    <div class="code" id="lCode">----</div>
+    <div class="hint"><a href="#" id="lCopy" style="color:#6b1f17; font-weight:700">Davet linkini kopyala</a></div>
+    <ul class="pl" id="lList"></ul>
+    <div id="lHost">
+      <div class="row" style="align-items:flex-end">
+        <div style="flex:1"><label>Süre</label>
+          <select id="lDur"><option value="300">5 dakika</option><option value="600" selected>10 dakika</option><option value="900">15 dakika</option></select></div>
+        <button class="btn alt small" id="lBot" style="height:47px">+ Bot</button>
+      </div>
+      <button class="btn" id="lStart">Savaşı Başlat</button>
+    </div>
+    <div class="hint" id="lWait" style="margin-top:14px" hidden>Oda sahibinin savaşı başlatması bekleniyor…</div>
+    <div class="err" id="eLobby"></div>
+  </div>
+</div>
+
+<div id="sEnd" class="screen" hidden>
+  <div class="card">
+    <h1 style="font-size:34px">SAVAŞ BİTTİ</h1>
+    <div class="sub" id="eWin"></div>
+    <ul class="pl" id="eList"></ul>
+    <button class="btn" id="eAgain">Rövanş</button>
+    <div class="hint" id="eWait" hidden style="margin-top:12px">Oda sahibi rövanşı başlatabilir…</div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
