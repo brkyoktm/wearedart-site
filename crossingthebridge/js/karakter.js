@@ -29,8 +29,8 @@ const HEROES = [
 const flip = parts => merge(parts).rotateY(Math.PI);
 function limb(par, x, y, r, l1, l2, c1, c2, c3, foot) { const a = new T.Group(); a.position.set(x, y, 0); par.add(a); mk(merge([[cap(r, l1 - r * .6), c1, 0, -l1 / 2, 0]]), 0, 0, 0, a); const b = new T.Group(); b.position.y = -l1; a.add(b); mk(merge([[cap(r * .8, l2 - r * .6), c2, 0, -l2 / 2, 0], foot ? [el3(.095, .95, .75, 1.45, 14), c3, 0, -l2 - .02, -.04] : [ball(.07, 12), c3, 0, -l2 - .02, 0]]), 0, 0, 0, b); return { a, b } }
 for (const h of HEROES) {
-  const g = new T.Group(), body = new T.Group(), torso = new T.Group(); body.scale.setScalar(1.2); g.add(body); torso.position.y = .44; body.add(torso); mk(flip(h.torso), 0, 0, 0, torso);
-  const head = new T.Group(); head.position.set(0, .72, -.02); torso.add(head); mk(flip(h.head), 0, 0, 0, head);
+  const g = new T.Group(), body = new T.Group(), torso = new T.Group(); body.scale.set(1.2, 1.34, 1.2); g.add(body); torso.position.y = .44; body.add(torso); mk(flip(h.torso), 0, 0, 0, torso);
+  const head = new T.Group(); head.position.set(0, .72, -.02); torso.add(head); mk(flip(h.head), 0, 0, 0, head); head.scale.set(.76, .8, .76); head.position.y = .67; // büyük oyuncak kafa yerine daha gerçekçi oran
   h.rig = { g, body, torso, head, aL: limb(torso, -.18, .37, .07, .17, .16, h.sleeve, h.sleeve, h.hand), aR: limb(torso, .18, .37, .07, .17, .16, h.sleeve, h.sleeve, h.hand), lL: limb(body, -.1, .44, .09, .19, .18, h.leg, h.shin, h.shoe, 1), lR: limb(body, .1, .44, .09, .19, .18, h.leg, h.shin, h.shoe, 1), chain: [] };
   if (h.chain) { const [at, c1, c2] = h.chain; let p = at === 'hair' ? head : torso; for (let i = 0; i < 6; i++) { const q = new T.Group(); q.position.set(0, i ? 0 : at === 'neck' ? .45 : at === 'hair' ? .3 : .06, i ? .13 : at === 'tail' ? .16 : at === 'hair' ? .25 : .13); mk(merge([at === 'tail' ? [cap(.05, .1), i % 2 ? c2 : c1, 0, 0, .065, Math.PI / 2] : [rbox(.16 - i * .008, .035, .15, .015), i % 2 ? c2 : c1, 0, 0, .065]]), 0, 0, 0, q); p.add(q); p = q; h.rig.chain.push(q) } h.rig.tail = at === 'tail' }
 }

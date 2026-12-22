@@ -10,31 +10,42 @@ const NS = 260, loots = Object.fromEntries(Object.entries(LOOT).map(([k, g]) => 
 function burst(x, y, d, colors, n = 10, sp = 6) { for (let i = 0; i < n; i++) { if (pt.length >= NPt) pt.shift(); pt.push({ x, y, d, vx: rnd(-sp, sp), vy: rnd(1, sp * 1.4), vd: rnd(-sp, sp) + S.v * .6, l: rnd(.35, .8), c: pick(colors) }) } }
 
 // ---------- SES: 9/8 darbuka + hicaz ezgi ----------
-let AC, out, muted = store.get('mute') === '1', nextT = 0, stepN = 0, noise;
+// Yol: ses → efekt kanalı (LV ile dengelenmiş) ya da müzik kanalı → genel → sınırlayıcı
+let AC, out, mus, fx, dest, muted = store.get('mute') === '1', nextT = 0, stepN = 0, noise;
+// her efektin dengesi (dB): büyük olaylar kısık, küçük sesler duyulur
+const LV = { simit: 6, jump: 3, slide: 6, rope: 3, let: 5, crash: -7, power: -6, horn: -3, wind: -5, roar: -16, ferry: -6, gull: -5, slam: -13, land: -4 };
+function sesKur() {
+  out = AC.createGain(); mus = AC.createGain(); fx = AC.createGain(); mus.connect(out); fx.connect(out); dest = fx;
+  const lim = AC.createDynamicsCompressor(); lim.threshold.value = -20; lim.knee.value = 10; lim.ratio.value = 12; lim.attack.value = .002; lim.release.value = .2; const trim = AC.createGain(); trim.gain.value = .55; out.connect(lim); lim.connect(trim); trim.connect(AC.destination); // trim: sınırlayıcının kendi yükseltmesini geri alır
+  noise = AC.createBuffer(1, AC.sampleRate * 1.5, AC.sampleRate); const a = noise.getChannelData(0); for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1; levels(true);
+}
+function levels(now) { if (!AC) return; const sq = v => (v / 100) ** 2; for (const [n, v] of [[out, muted ? 0 : sq(SET.genel)], [mus, sq(SET.muzik) * .62], [fx, sq(SET.efekt) * 1.02]]) now ? n.gain.value = v : n.gain.setTargetAtTime(v, AC.currentTime, .04) }
 function audio() {
   if (AC) { AC.resume(); return } const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
-  AC = new C(); out = AC.createGain(); out.gain.value = muted ? 0 : .5; const cp = AC.createDynamicsCompressor(); out.connect(cp); cp.connect(AC.destination);
-  noise = AC.createBuffer(1, AC.sampleRate * .5, AC.sampleRate); const a = noise.getChannelData(0); for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1; nextT = AC.currentTime + .1;
+  AC = new C(); sesKur(); AC.resume(); nextT = AC.currentTime + .1;
 }
-function tone(f, t, l, v, type = 'triangle', f2) { if (!AC) return; const o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + l); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + .006); g.gain.exponentialRampToValueAtTime(.0001, t + l); o.connect(g); g.connect(out); o.start(t); o.stop(t + l + .02) }
-function hiss(t, l, v, f, q = 1) { if (!AC) return; const s = AC.createBufferSource(), b = AC.createBiquadFilter(), g = AC.createGain(); s.buffer = noise; b.type = 'bandpass'; b.frequency.value = f; b.Q.value = q; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + l); s.connect(b); b.connect(g); g.connect(out); s.start(t); s.stop(t + l) }
+function tone(f, t, l, v, type = 'triangle', f2, at = .008) { if (!AC) return; const o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + l); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + at); g.gain.exponentialRampToValueAtTime(.0001, t + l); o.connect(g); g.connect(dest); o.start(t); o.stop(t + l + .02) }
+function hiss(t, l, v, f, q = 1, at = .008) { if (!AC) return; const s = AC.createBufferSource(), b = AC.createBiquadFilter(), g = AC.createGain(); s.buffer = noise; b.type = 'bandpass'; b.frequency.value = f; b.Q.value = q; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + at); g.gain.exponentialRampToValueAtTime(.0001, t + l); s.connect(b); b.connect(g); g.connect(dest); s.start(t); s.stop(t + l) }
 function music() { // her şehrin kendi ritmi ve dizisi: STAGES[].mus
-  if (!AC || state !== 'run') return; const M = ST(S.d).mus, n = M.n, e = M.e - Math.min(.03, S.d / 160000);
+  if (!AC || state !== 'run' && !setOpen) return; dest = mus; const M = ST(S.d).mus, n = M.n, e = M.e - Math.min(.03, S.d / 160000);
   if (nextT < AC.currentTime) nextT = AC.currentTime + .05;
   while (nextT < AC.currentTime + .15) {
     const i = stepN % n, bar = Math.floor(stepN / n), k = M.dr[i], root = M.root / 4;
-    if (k === 'D') tone(150, nextT, .24, .5, 'sine', 58); if (k === 'T') { hiss(nextT, .07, .28, 3200, 2); tone(420, nextT, .05, .1) } if (k === 't') hiss(nextT, .04, .14, 4200, 2);
+    if (k === 'D') tone(150, nextT, .24, .3, 'sine', 58); if (k === 'T') { hiss(nextT, .07, .28, 3200, 2); tone(420, nextT, .05, .1) } if (k === 't') hiss(nextT, .04, .14, 4200, 2);
     if (i === 0 || i === (n >> 1)) tone(root * (bar % 4 === 2 ? 1.335 : 1), nextT, .32, .22, 'triangle'); if (M.drone && i === 0) tone(root / 1.5, nextT, e * n, .16, 'sawtooth', root / 1.55);
     const q = M.mel[bar % M.mel.length][i]; if (q !== '.' && bar > 0) { const f = M.root * 2 ** (M.sc[+q] / 12), v = M.w === 'triangle' ? .2 : M.w === 'square' ? .055 : .09; tone(f, nextT, .3, v, M.w); tone(f * 2.003, nextT, .16, .05) }
     nextT += e; stepN++;
   }
+  dest = fx;
 }
 const SC = [0, 2, 4, 7, 9, 12, 14, 16, 19], sfx = {
   simit() { S.combo = Math.min(S.combo + 1, 12); S.comboT = .8; const t = AC?.currentTime; tone(620 * 2 ** (SC[S.combo % 9] / 12), t, .12, .16, 'sine') }, jump() { tone(260, AC?.currentTime, .16, .16, 'sine', 560) }, slide() { AC && hiss(AC.currentTime, .3, .25, 900) },
-  rope() { AC && (hiss(AC.currentTime, .2, .5, 2400, 1.5), tone(900, AC.currentTime, .14, .1, 'sawtooth', 240)) }, let() { AC && hiss(AC.currentTime, .35, .25, 700) }, crash() { AC && (hiss(AC.currentTime, .45, .9, 500, .5), tone(130, AC.currentTime, .4, .5, 'square', 40)) },
-  power() { [0, 4, 7, 12].forEach((n, i) => AC && tone(440 * 2 ** (n / 12), AC.currentTime + i * .07, .2, .16)) }, horn() { AC && [392, 494].forEach(f => tone(f, AC.currentTime, .4, .09, 'square')) },  wind() { AC && [0, .8, 1.7].forEach((q, i) => hiss(AC.currentTime + q, 1.5, .5, 500 + i * 250, 3)) }, roar() { if (!AC) return; const t = AC.currentTime; hiss(t, 1.3, 1.2, 300, .7); [55, 58, 83].forEach(f => tone(f * 1.6, t, 1.3, .32, 'sawtooth', f)) }, ferry() { AC && [98, 123].forEach(f => tone(f, AC.currentTime, 1.6, .05, 'sawtooth')) },
+  rope() { AC && (hiss(AC.currentTime, .2, .5, 2400, 1.5), tone(900, AC.currentTime, .14, .1, 'sawtooth', 240)) }, let() { AC && hiss(AC.currentTime, .35, .25, 700) }, crash() { AC && (hiss(AC.currentTime, .4, .9, 500, .5, .015), tone(130, AC.currentTime, .35, .4, 'triangle', 40, .015)) },
+  power() { [0, 4, 7, 12].forEach((n, i) => AC && tone(440 * 2 ** (n / 12), AC.currentTime + i * .07, .2, .16)) }, horn() { AC && [392, 494].forEach(f => tone(f, AC.currentTime, .4, .09, 'square')) },  wind() { AC && [0, .8, 1.7].forEach((q, i) => hiss(AC.currentTime + q, 1.5, .5, 500 + i * 250, 3, .5)) }, roar() { if (!AC) return; const t = AC.currentTime; hiss(t, 1.3, 1.2, 300, .7, .25); [55, 58, 83].forEach(f => tone(f * 1.6, t, 1.3, .32, 'sawtooth', f, .22)) },
+  slam() { if (!AC) return; const t = AC.currentTime; hiss(t, .6, 1, 260, .4, .02); tone(70, t, .6, .8, 'sine', 26, .02) }, land() { AC && hiss(AC.currentTime, .2, .6, 900) }, ferry() { AC && [98, 123].forEach(f => tone(f, AC.currentTime, 1.6, .05, 'sawtooth', undefined, .3)) },
   gull() { AC && [0, .16, .3].forEach(q => tone(1250, AC.currentTime + q, .13, .13, 'sawtooth', 800)) }
 };
+for (const k in sfx) { const f = sfx[k]; let lastT = -9; sfx[k] = () => { if (!AC || AC.currentTime - lastT < .05 && AC.currentTime >= lastT) return; lastT = AC.currentTime; const g = AC.createGain(); g.gain.value = 10 ** (LV[k] / 20); g.connect(fx); dest = g; f(); dest = fx } }
 
 // ---------- OYUN DURUMU ----------
 state = 'menu'; let S, obs = [], coins = [], items = [], gaps = [], deb = [], K = null, best = +store.get('best') || 0, spaceHeld = false, msgT = 0;
@@ -111,7 +122,7 @@ function kongZone(d) {
 function slam(o) {
   o.done = 1; gaps.push([o.d, o.d + o.len, o.mask]); S.shake = Math.max(S.shake || 0, .55); K.hit = 0;
   for (let e = o.d + 1.25; e < o.d + o.len; e += 2.5) for (let l = -1; l < 2; l++) if (o.mask & 1 << l + 1) deb.push({ x: l * 3.6, y: 0, d: e, vy: rnd(1, 9), a: 0, w: rnd(-4, 4) });
-  burst(0, .5, o.d + o.len / 2, ['#d9cbb4', '#b7a896', '#8a7f88', C.hardal], 34, 11); AC && (hiss(AC.currentTime, .6, 1, 260, .4), tone(70, AC.currentTime, .6, .8, 'sine', 26)); if (o.big) say(TOUCH ? 'BASILI TUT: İP AT!' : 'SPACE: İP AT!', 1.4);
+  burst(0, .5, o.d + o.len / 2, ['#d9cbb4', '#b7a896', '#8a7f88', C.hardal], 34, 11); sfx.slam(); if (o.big) say(TOUCH ? 'İP DÜĞMESİNE BAS!' : 'SPACE: İP AT!', 1.4);
 }
 function kongStep(dt) {
   if (!K) return; K.t += dt; K.hit += dt; if (!K.on) { if (S.d > K.start - 45) { K.on = true; say(ST(S.d).boss + '! ZIPLA, KAÇ!', 2.2); sfx.roar(); S.shake = .8 } else return }
@@ -176,35 +187,47 @@ function attach() {
 }
 function release() { const w = S.sw; S.sw = null; S.vy = Math.max(5, w.V * Math.sin(w.th) * .85); S.vy = Math.min(S.vy, 17); S.bonus = Math.max(S.bonus, w.V * Math.cos(Math.min(w.th, .5)) - S.v); S.air = 1; S.float = true; sfx.let() }
 const KEY = { KeyA: () => act.side(-1), ArrowLeft: () => act.side(-1), KeyD: () => act.side(1), ArrowRight: () => act.side(1), KeyW: act.up, ArrowUp: act.up, KeyS: act.down, ArrowDown: act.down, Space: () => act.rope(true), KeyP: togglePause, Escape: togglePause, KeyM: mute };
-const MENU = { KeyA: () => chooseHero(-1), ArrowLeft: () => chooseHero(-1), KeyD: () => chooseHero(1), ArrowRight: () => chooseHero(1), KeyW: () => chooseStage(-1), ArrowUp: () => chooseStage(-1), KeyS: () => chooseStage(1), ArrowDown: () => chooseStage(1), KeyM: mute };
+const MENU = { KeyA: () => chooseHero(-1), ArrowLeft: () => chooseHero(-1), KeyD: () => chooseHero(1), ArrowRight: () => chooseHero(1), KeyW: () => chooseStage(-1), ArrowUp: () => chooseStage(-1), KeyS: () => chooseStage(1), ArrowDown: () => chooseStage(1), KeyM: mute, KeyO: () => openSet() };
 addEventListener('keydown', e => {
-  if (e.metaKey || e.ctrlKey) return; const go = e.code === 'Enter' || e.code === 'Space';
+  if (e.metaKey || e.ctrlKey) return; if (setOpen) { if (e.code === 'Escape') { e.preventDefault(); closeSet() } else if (e.code === 'KeyM' && !e.repeat) mute(); return } const go = e.code === 'Enter' || e.code === 'Space';
   if (state === 'menu') { if (go) { e.preventDefault(); if (!e.repeat) start() } else if (MENU[e.code]) { MENU[e.code](); e.preventDefault() } return }
-  if (state !== 'run' && go) { e.preventDefault(); if (e.repeat) return; if (state === 'over' && S.dead > .7) { if (document.activeElement === $('menu')) return menu(); start() } else if (state === 'pause') togglePause(); return }
+  if (state !== 'run' && go && document.activeElement?.closest?.('.panel') && document.activeElement !== document.body) return; // odaktaki düğme kendi işini yapsın
+  if (state !== 'run' && go) { e.preventDefault(); if (e.repeat) return; if (state === 'over' && S.dead > .7) { start() } else if (state === 'pause') togglePause(); return }
   const f = KEY[e.code]; if (f && !e.repeat) f(); if (f) e.preventDefault();
 });
 addEventListener('keyup', e => { if (e.code === 'Space') act.rope(false) });
-let tp = null; const cv = $('c'); // dokunmatik: kaydır = hareket, basılı tut = ip
-cv.addEventListener('pointerdown', e => { tp = { x: e.clientX, y: e.clientY, used: false, id: setTimeout(() => { if (tp && !tp.used) { tp.used = tp.rope = true; act.rope(true) } }, 130) } });
-addEventListener('pointermove', e => { if (!tp || tp.used && !tp.rope) return; const dx = e.clientX - tp.x, dy = e.clientY - tp.y; if (Math.max(Math.abs(dx), Math.abs(dy)) < 26) return; if (tp.rope) { if (Math.abs(dx) > 40) { act.side(Math.sign(dx)); tp.x = e.clientX } return } tp.used = true; clearTimeout(tp.id); Math.abs(dx) > Math.abs(dy) ? act.side(Math.sign(dx)) : dy < 0 ? act.up() : act.down() });
-const pend = () => { if (tp) { clearTimeout(tp.id); if (tp.rope) act.rope(false); tp = null } }; addEventListener('pointerup', pend); addEventListener('pointercancel', pend);
+let tp = null; const cv = $('c'); // dokunmatik: kaydır = hareket, boşluğa basılı tut ya da İP düğmesi = ip
+cv.addEventListener('pointerdown', e => { if (tp) return; tp = { pid: e.pointerId, x: e.clientX, y: e.clientY, need: 24 }; tp.id = setTimeout(() => { if (tp && !tp.used) { tp.used = tp.rope = true; act.rope(true) } }, 170) });
+addEventListener('pointermove', e => {
+  if (!tp || e.pointerId !== tp.pid) return; const dx = e.clientX - tp.x, dy = e.clientY - tp.y, ax = Math.abs(dx), ay = Math.abs(dy); if (Math.max(ax, ay) < tp.need) return;
+  if (tp.rope) { if (ax > 40 && ax > ay) { act.side(Math.sign(dx)); tp.x = e.clientX; tp.y = e.clientY } return }
+  tp.used = true; clearTimeout(tp.id); ax > ay ? act.side(Math.sign(dx)) : dy < 0 ? act.up() : act.down(); tp.x = e.clientX; tp.y = e.clientY; tp.need = 64; // parmağı kaldırmadan yeni hareket
+});
+const pend = e => { if (!tp || e.pointerId !== tp.pid) return; clearTimeout(tp.id); if (tp.rope) act.rope(false); tp = null }; addEventListener('pointerup', pend); addEventListener('pointercancel', pend);
+const rb = $('ropeBtn'); rb.addEventListener('pointerdown', e => { e.preventDefault(); rb.setPointerCapture(e.pointerId); rb.classList.add('on'); act.rope(true) }); for (const n of ['pointerup', 'pointercancel']) rb.addEventListener(n, () => { rb.classList.remove('on'); act.rope(false) });
+for (const n of ['contextmenu', 'gesturestart', 'dblclick']) document.addEventListener(n, e => e.preventDefault());
+document.addEventListener('visibilitychange', () => { if (document.hidden) { if (state === 'run' && !S.dead) togglePause(); AC?.suspend() } else if (AC) AC.resume() }); addEventListener('pointerup', () => { if (AC && AC.state !== 'running' && !document.hidden) AC.resume() });
 addEventListener('blur', () => { spaceHeld = false; if (state === 'run' && !S.dead) togglePause() });
-function togglePause() { if (state === 'run' && !S.dead) { state = 'pause'; $('pause').hidden = false } else if (state === 'pause') { state = 'run'; $('pause').hidden = true; spaceHeld = false; if (S.sw) release() } }
-function mute() { muted = !muted; store.set('mute', muted ? 1 : 0); if (out) out.gain.value = muted ? 0 : .5; say(muted ? 'Ses kapalı' : 'Ses açık', .8) }
-function menu() { reset(); state = 'menu'; for (const i of ['over', 'pause']) $(i).hidden = true; $('start').hidden = false; $('hud').hidden = $('ropes').hidden = true; msgT = .01 }
-function start() { audio(); reset(); state = 'run'; spaceHeld = false; stepN = 0; for (const i of ['start', 'over', 'pause']) $(i).hidden = true; $('hud').hidden = $('ropes').hidden = false; document.activeElement?.blur?.(); $('bestH').textContent = best ? 'en iyi puan ' + best.toLocaleString('tr') : 'mesafe'; $('ropes').innerHTML = 'İp ' + '<i></i>'.repeat(H.max || 3) }
+function togglePause() { if (setOpen) return; if (state === 'run' && !S.dead) { state = 'pause'; $('pause').hidden = false } else if (state === 'pause') { state = 'run'; $('pause').hidden = true; spaceHeld = false; if (S.sw) release() } }
+function mute() { muted = !muted; store.set('mute', muted ? 1 : 0); levels(); if (setOpen) showSet(); say(muted ? 'Ses kapalı' : 'Ses açık', .8) }
+function menu() { reset(); state = 'menu'; for (const i of ['over', 'pause']) $(i).hidden = true; $('start').hidden = false; $('hud').hidden = $('ropes').hidden = $('pauseBtn').hidden = $('ropeBtn').hidden = true; msgT = .01 }
+function start() { audio(); reset(); state = 'run'; spaceHeld = false; stepN = 0; for (const i of ['start', 'over', 'pause']) $(i).hidden = true; $('hud').hidden = $('ropes').hidden = $('pauseBtn').hidden = false; $('ropeBtn').hidden = !TOUCH; document.activeElement?.blur?.(); $('bestH').textContent = best ? 'en iyi puan ' + best.toLocaleString('tr') : 'mesafe'; $('ropes').innerHTML = 'İp ' + '<i></i>'.repeat(H.max || 3) }
 $('play').onclick = $('again').onclick = start; $('resume').onclick = togglePause; $('menu').onclick = menu;
-if (TOUCH) $('keys').innerHTML = ['Sağa sola kaydır: şerit değiştir', 'Yukarı kaydır: zıpla', 'Aşağı kaydır: kay', 'Basılı tut: ip at, bırak: fırla'].map(t => `<span>${t}</span>`).join('');
+if (TOUCH) $('keys').innerHTML = [['← →', 'şerit'], ['↑', 'zıpla'], ['↓', 'kay'], ['İP', 'basılı tut']].map(([k, t]) => `<span><kbd>${k}</kbd>${t}</span>`).join('');
 
 // ---------- SİMÜLASYON ----------
 Object.assign(NAMES, { barrier: 'Bariyere takıldın', low: 'Kafayı çarptın', fly: 'Uçan araba üstüne indi', ramp: 'Rampaya çarptın', fire: 'Alevlere yakalandın' });
 function smash(o) { burst(o.x, 1.2, o.d0 + 1, ['#fff', '#ffcb1f', '#d8322a', '#8f99a3'], 22, 9); drop(o); obs.splice(obs.indexOf(o), 1); sfx.crash(); S.shake = .3 }
 function die(why) { S.dead = .001; S.why = why; S.sw = null; S.shake = .5; sfx.crash() }
+const LINK = 'https://wearedart.co/crossingthebridge/';
+function share(m, sc) { // WhatsApp mesajı
+  const t = `🌉 Crossing the Bridge\nPuanım: ${sc.toLocaleString('tr')} (${m.toLocaleString('tr')} m, ${S.simit} toplanan)\n${H.name} ile son durak: ${ST(S.d).bridge}, ${ST(S.d).city}\nBeni geçebilir misin?\n${LINK}`; $('wa').href = 'https://wa.me/?text=' + encodeURIComponent(t);
+}
 function finish() {
   state = 'over'; const m = Math.floor(S.d - D0), sc = m + S.simit * 10, nb = sc > best; if (nb) { best = sc; store.set('best', sc) }
-  $('why').textContent = nb ? S.why + ' ama rekor kırdın!' : S.why + '!'; $('oM').textContent = m.toLocaleString('tr') + ' m'; $('oS').textContent = S.simit; $('oW').textContent = ST(S.d).bridge + ' · ' + H.name; $('oP').textContent = sc.toLocaleString('tr'); $('oB').textContent = best.toLocaleString('tr'); $('over').hidden = false; $('hud').hidden = $('ropes').hidden = true; $('pow').textContent = '';
+  $('why').textContent = nb ? S.why + ' ama rekor kırdın!' : S.why + '!'; $('oM').textContent = m.toLocaleString('tr') + ' m'; $('oS').textContent = S.simit; $('oW').textContent = ST(S.d).bridge + ' · ' + H.name; $('oP').textContent = sc.toLocaleString('tr'); $('oB').textContent = best.toLocaleString('tr'); $('over').hidden = false; $('hud').hidden = $('ropes').hidden = $('pauseBtn').hidden = $('ropeBtn').hidden = true; share(m, sc); $('pow').textContent = '';
 }
-const TIPS = [[14, 46, TOUCH ? 'Sağa ya da sola kaydır' : 'A / D ile şerit değiştir'], [80, 104, TOUCH ? 'Yukarı kaydır: zıpla' : 'W ile zıpla'], [126, 150, TOUCH ? 'Aşağı kaydır: kay' : 'S ile altından kay'], [174, 204, TOUCH ? 'Parmağını basılı tut: ip at' : 'SPACE basılı tut: ip at']];
+const TIPS = [[14, 46, TOUCH ? 'Sağa ya da sola kaydır' : 'A / D ile şerit değiştir'], [80, 104, TOUCH ? 'Yukarı kaydır: zıpla' : 'W ile zıpla'], [126, 150, TOUCH ? 'Aşağı kaydır: kay' : 'S ile altından kay'], [174, 204, TOUCH ? 'İP düğmesini basılı tut' : 'SPACE basılı tut: ip at']];
 function step(dt) {
   if (S.dead) {
     S.dead += dt; if (S.fall) { S.vy -= CFG.g * dt; if (S.y > SEA) { S.y += S.vy * dt; S.d += S.v * .4 * dt; if (S.y <= SEA) burst(S.x, SEA + 1, S.d, ['#fff', '#cfeef5'], 40, 14) } } else { S.d -= Math.max(0, 7 - S.dead * 12) * dt; S.vy -= CFG.g * dt; S.y = Math.max(S.ground > -9 ? Math.min(S.ground, S.y) : 0, S.y + S.vy * dt) }
@@ -213,7 +236,7 @@ function step(dt) {
   for (const k of ['tea', 'mag', 'inv', 'stumble', 'side', 'comboT', 'jbuf']) S[k] = Math.max(0, S[k] - dt); if (!S.comboT) S.combo = 0;
   S.ropes = Math.min(H.max || 3, S.ropes + dt / CFG.ropeRefill);
   S.v = lerp(S.v, CFG.v0 + (CFG.vMax - CFG.v0) * (1 - Math.exp(-S.d / CFG.vRamp)), dt * 2); S.bonus *= Math.exp(-dt * (S.air ? .25 : 2.2));
-  const pd = S.d, tip = TIPS.find(t => S.d - D0 > t[0] && S.d - D0 < t[1]); if (tip) say(tip[2], .15);
+  const pd = S.d, tip = TIPS.find(t => S.d - D0 > t[0] && S.d - D0 < t[1]); if (tip && SET.tips) say(tip[2], .15);
   kongStep(dt); gullStep(dt); windStep(dt); S.gust = Math.max(0, S.gust - dt); S.ev = S.ev.filter(e => S.d < e.d || (S.carry?.t > 0 || e.fn(), false));
   // yaklaşan boşluk/otobüs duvarında ipsiz bırakma
   if (S.ropes < 1 && (gaps.some(g => g[1] - g[0] > 12 && g[0] > S.d && g[0] < S.d + 35) || obs.filter(o => o.y1 > 3 && o.d0 > S.d && o.d0 < S.d + 35).length > 2)) S.ropes = 1;
@@ -232,7 +255,7 @@ function step(dt) {
     const o = obs[i];
     if (o.vel && S.d > (o.trig ?? o.d0 - 62)) { const q = o.vel * dt; o.d0 -= q; o.d1 -= q; o.m.position.z += q;
       if (o.tx !== undefined && (o.d0 - S.d) / (S.v + o.vel) < 1.75) { const dx = o.tx - o.x; o.x += clamp(dx, -9 * dt, 9 * dt); o.m.rotation.y = Math.PI + clamp(dx, -1, 1) * .35 } if (o.tx !== undefined) o.m.position.x = o.x;
-      if (o.fly) { const f = o.fly, u = (f.R - (o.d0 + o.d1) / 2) / f.A, y = u > 0 && u < 1 ? .9 * (1 - u) + 4 * u * (1 - u) * f.peak * .86 : u <= 0 && u > -.13 ? (u + .13) / .13 * .9 : 0; if (o.y0 > .1 && !y) { burst(o.x, .3, o.d0, ['#ffcb1f', '#fff', '#ff7a1f'], 14, 7); hiss(AC ? AC.currentTime : 0, .2, .6, 900) } o.y0 = y; o.y1 = y + f.h; o.m.position.y = y; o.m.rotation.x = y ? -(1 - 2 * u) * .32 * (f.peak > 3 ? 1.5 : 1) : 0 }
+      if (o.fly) { const f = o.fly, u = (f.R - (o.d0 + o.d1) / 2) / f.A, y = u > 0 && u < 1 ? .9 * (1 - u) + 4 * u * (1 - u) * f.peak * .86 : u <= 0 && u > -.13 ? (u + .13) / .13 * .9 : 0; if (o.y0 > .1 && !y) { burst(o.x, .3, o.d0, ['#ffcb1f', '#fff', '#ff7a1f'], 14, 7); sfx.land() } o.y0 = y; o.y1 = y + f.h; o.m.position.y = y; o.m.rotation.x = y ? -(1 - 2 * u) * .32 * (f.peak > 3 ? 1.5 : 1) : 0 }
       if (o.hop) o.m.position.y = Math.abs(Math.sin(clock * 6 + o.x)) * .9; if (o.on && !o.horn && o.d0 - S.d < 34) { o.horn = 1; if (Math.random() < .6) sfx.horn() } }
     if (S.carry?.t > 0 && S.d < o.d1 + 14) { if (o.kind === 'gull') flap(o.m, clock); continue }
     if (o.kind === 'gull') flap(o.m, clock + o.x);
@@ -306,11 +329,11 @@ function draw(dt) {
   // kamera
   if (state === 'menu') { const nar = innerWidth < innerHeight * 1.1, sw = Math.sin(clock * .3) * .2; cam.fov = nar ? 60 : 50; cam.position.set(nar ? .3 + sw : -3.2 + sw, nar ? 2.2 : 1.75, -S.d + (nar ? 6.6 : 4.6)); look.set(nar ? 0 : -2.05, nar ? .9 : 1.5, -S.d - 12) }
   else {
-    const k = 1 - Math.exp(-dt * 8), fly = S.sw || S.float || S.carry?.t > 0 ? 1 : 0; S.cy = lerp(S.cy ?? 3, Math.max(S.fall ? 3 : -4, S.y) * (fly ? .86 : .75) + 3.9, k); S.cx = lerp(S.cx ?? 0, S.x * .72, k); S.cz = lerp(S.cz ?? 7, fly ? 8.6 : 7, 1 - Math.exp(-dt * 3)); S.shake = Math.max(0, (S.shake || 0) - dt); const q = CALM ? 0 : S.shake * .7;
-    cam.position.set(S.cx + rnd(-q, q), S.cy + rnd(-q, q), -S.d + S.cz * (innerWidth < innerHeight ? 1.25 : 1)); look.set(S.cx * .9, S.cy - 2.1, -S.d - 9); if (S.fall) look.set(S.x, S.y, -S.d);
-    cam.fov = lerp(cam.fov, 60 + (S.v - 17) * .5 + (fly || S.tea ? 9 : 0), 1 - Math.exp(-dt * 4)); S.roll = lerp(S.roll || 0, S.sw && !CALM ? S.sw.th * .09 * Math.sign(S.sw.ax) : 0, k)
+    const k = 1 - Math.exp(-dt * 8), fly = S.sw || S.float || S.carry?.t > 0 ? 1 : 0; S.cy = lerp(S.cy ?? 3, Math.max(S.fall ? 3 : -4, S.y) * (fly ? .86 : .75) + 3.9, k); S.cx = lerp(S.cx ?? 0, S.x * .72, k); S.cz = lerp(S.cz ?? 7, fly ? 8.6 : 7, 1 - Math.exp(-dt * 3)); S.shake = Math.max(0, (S.shake || 0) - dt); const q = !SET.shake ? 0 : S.shake * .7;
+    cam.position.set(S.cx + rnd(-q, q), S.cy + rnd(-q, q), -S.d + S.cz * (innerWidth < innerHeight ? 1.3 : 1)); look.set(S.cx * .9, S.cy - 2.1, -S.d - 9); if (S.fall) look.set(S.x, S.y, -S.d);
+    cam.fov = lerp(cam.fov, (innerWidth < innerHeight ? 70 : 60) + (S.v - 17) * .5 + (fly || S.tea ? 9 : 0), 1 - Math.exp(-dt * 4)); S.roll = lerp(S.roll || 0, S.sw && SET.shake ? S.sw.th * .09 * Math.sign(S.sw.ax) : 0, k)
   }
-  cam.lookAt(look); if (state !== 'menu') cam.rotateZ(S.roll || 0); cam.updateProjectionMatrix(); R.render(scene, cam);
+  cam.lookAt(look); if (state !== 'menu') cam.rotateZ(S.roll || 0); cam.updateProjectionMatrix(); paint(scene, cam);
 }
 let hudKey = '';
 function hud(dt) {
@@ -321,24 +344,24 @@ function hud(dt) {
   $('pow').innerHTML = [S.tea && `Çay ${Math.ceil(S.tea)} sn`, S.mag && `Mıknatıs ${Math.ceil(S.mag)} sn`, S.shield && 'Nazar boncuğu', S.life && 'Yedek can'].filter(Boolean).map(t => `<div>${t}</div>`).join('');
 }
 let last = 0, slow = .016;
-function frame(t) { requestAnimationFrame(frame); const dt = Math.min(.05, (t - last) / 1000 || .016); last = t; slow = lerp(slow, dt, .02); if (slow > .024 && pixelR > 1 && clock > 4) { pixelR = Math.max(1, pixelR - .25); slow = .016; size() } if (window.CTB?.hold) return; tick(dt) }
-function tick(dt) { if (state === 'run') { const n = Math.ceil(dt / .009); for (let i = 0; i < n && state === 'run'; i++) step(dt / n); music() } if (state !== 'pause') draw(dt); hud(dt) }
+function frame(t) { requestAnimationFrame(frame); const dt = Math.min(.05, (t - last) / 1000 || .016); last = t; slow = lerp(slow, dt, .02); if (slow > .026 && sun.castShadow && clock > 4) { sun.castShadow = false; slow = .016 } if (window.CTB?.hold) return; tick(dt) }
+function tick(dt) { if (state === 'run') { const n = Math.ceil(dt / .009); for (let i = 0; i < n && state === 'run'; i++) step(dt / n); } if (state === 'run' || setOpen) music(); if (state !== 'pause') draw(dt); hud(dt) }
 // ---------- MENÜ: kahraman ve köprü kartları ----------
 let heroI = clamp(+store.get('hero') || 0, 0, HEROES.length - 1); startStage = clamp(+store.get('stage') || 0, 0, STAGES.length - 1);
 function mark() { document.querySelectorAll('#heroes button').forEach((b, i) => b.setAttribute('aria-pressed', i === heroI)); document.querySelectorAll('#stages button').forEach((b, i) => b.setAttribute('aria-pressed', i === startStage)); $('perk').textContent = HEROES[heroI].name + ': ' + HEROES[heroI].perk; $('where').textContent = STAGES[startStage].bridge + ', ' + STAGES[startStage].city; for (const [q, i] of [['heroes', heroI], ['stages', startStage]]) { const b = $(q).children[i]; if (b) $(q).scrollTo({ left: b.offsetLeft - 60, behavior: 'smooth' }) } }
 function chooseHero(s, abs) { heroI = abs ? s : (heroI + s + HEROES.length) % HEROES.length; setHero(heroI); store.set('hero', heroI); mark() }
 function chooseStage(s, abs) { startStage = abs ? s : (startStage + s + STAGES.length) % STAGES.length; store.set('stage', startStage); tunFor = -1; reset(); mark() }
-function shoot(w, h) { R.render(scene, cam); const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(R.domElement, 0, 0, w, h); return c.toDataURL('image/jpeg', .86) }
+function shoot(w, h) { paint(scene, cam); const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(R.domElement, 0, 0, w, h); return c.toDataURL('image/png') }
 async function boot() {
   const step = async (i, t) => { $('load').textContent = t; $('loadbar').style.width = i * 100 + '%'; await new Promise(r => setTimeout(r)) };
   for (let i = 0; i < STAGES.length; i++) { await step(i / 8, STAGES[i].bridge + ' kuruluyor'); build(STAGES[i]) }
-  await step(.85, 'Kahramanlar ısınıyor'); const keep = startStage; reset(); R.setPixelRatio(1); R.setSize(320, 200, false); const pics = [], heads = []; hero.visible = blob.visible = false; for (const g of flock) g.visible = false; obs.forEach(o => o.m.visible = false);
-  for (startStage = 0; startStage < STAGES.length; startStage++) { tunFor = -1; mood(780, 0, true); world.position.z = -780; const ld = STAGES[startStage].id === 'londra'; cam.aspect = 1.6; cam.fov = 58; cam.position.set(ld ? 62 : 58, ld ? 34 : 14, ld ? -370 : -800); cam.lookAt(ld ? -14 : -14, ld ? 14 : 17, ld ? -640 : -1010); cam.updateProjectionMatrix(); sun.position.set(-22, 34, -240); pics.push(shoot(320, 200)) }
-  R.setSize(200, 220, false); const hs = new T.Scene(); hs.add(new T.HemisphereLight('#fff6ea', '#d9b9aa', .8)); const hl = new T.DirectionalLight('#fff0d6', .6); hl.position.set(2, 3, 4); hs.add(hl); const hc = new T.PerspectiveCamera(28, 200 / 220, .1, 20); hc.position.set(.7, 1.45, -3.5); hc.lookAt(0, 1.3, 0);
-  for (const h of HEROES) { hs.background = new T.Color(h.col).lerp(_c.set('#fff'), .45); hs.add(h.rig.g); R.render(hs, hc); const c = document.createElement('canvas'); c.width = 200; c.height = 220; c.getContext('2d').drawImage(R.domElement, 0, 0); heads.push(c.toDataURL('image/jpeg', .9)); hs.remove(h.rig.g) }
+  await step(.85, 'Kahramanlar ısınıyor'); const keep = startStage; reset(); res(112, 70); const pics = [], heads = []; hero.visible = blob.visible = false; for (const g of flock) g.visible = false; obs.forEach(o => o.m.visible = false);
+  for (startStage = 0; startStage < STAGES.length; startStage++) { tunFor = -1; mood(780, 0, true); world.position.z = -780; const ld = STAGES[startStage].id === 'londra'; cam.aspect = 1.6; cam.fov = 58; cam.position.set(ld ? 62 : 58, ld ? 34 : 14, ld ? -370 : -800); cam.lookAt(ld ? -14 : -14, ld ? 14 : 17, ld ? -640 : -1010); cam.updateProjectionMatrix(); sun.position.set(-22, 34, -240); pics.push(shoot(112, 70)) }
+  res(70, 77); const hs = new T.Scene(); hs.add(new T.HemisphereLight('#fff6ea', '#d9b9aa', .8)); const hl = new T.DirectionalLight('#fff0d6', .6); hl.position.set(2, 3, 4); hs.add(hl); const hc = new T.PerspectiveCamera(28, 200 / 220, .1, 20); hc.position.set(.7, 1.45, -3.5); hc.lookAt(0, 1.3, 0);
+  for (const h of HEROES) { hs.background = new T.Color(h.col).lerp(_c.set('#fff'), .45); hs.add(h.rig.g); paint(hs, hc); const c = document.createElement('canvas'); c.width = 70; c.height = 77; c.getContext('2d').drawImage(R.domElement, 0, 0); heads.push(c.toDataURL('image/png')); hs.remove(h.rig.g) }
   startStage = keep; tunFor = -1; for (const g of flock) g.visible = true; setHero(heroI); reset();
   const card = (box, list, pics, nm, f) => list.forEach((o, i) => { const b = document.createElement('button'), m = new Image(), s = document.createElement('span'); m.src = pics[i]; m.alt = ''; s.textContent = nm(o); b.type = 'button'; b.append(m, s); b.onclick = () => { f(i, true); b.blur() }; box.append(b) });
   card($('heroes'), HEROES, heads, h => h.name, chooseHero); card($('stages'), STAGES, pics, s => s.city, chooseStage); mark(); $('loading').hidden = true; $('start').hidden = false; requestAnimationFrame(frame);
 }
 window.CTB = { get S() { return S }, get state() { return state }, get obs() { return obs }, get gaps() { return gaps }, get K() { return K }, act, HEROES, STAGES, chooseHero, chooseStage, step, draw, tick, start, CFG, R };
-Promise.race([document.fonts ? document.fonts.load('800 40px "Baloo 2"') : 0, new Promise(r => setTimeout(r, 1500))]).then(boot, boot);
+Promise.race([document.fonts ? document.fonts.load('400 40px "Jersey 10"', 'aşğıİĞŞçöü') : 0, new Promise(r => setTimeout(r, 1500))]).then(boot, boot);

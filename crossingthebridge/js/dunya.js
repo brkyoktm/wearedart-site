@@ -3,32 +3,32 @@
 const susH = (top, low, a = P / 6) => d => { const b = P - a; return d < a ? low + (top - low) * (d / a) ** 1.7 : d > b ? low + (top - low) * ((P - d) / a) ** 1.7 : low + (top - low) * ((d - P / 2) / (b - P / 2)) ** 2 };
 const STAGES = [
   { id: 'istanbul', city: 'İstanbul', bridge: 'Boğaziçi Köprüsü', signs: ['Beşiktaş  Ortaköy', 'Boğaziçi Köprüsü'], loot: 'simit', lootName: 'simit', H: susH(52, 14), cable: '#d8d2c8', tower: '#cfc8bf', road: '#6d6670', led: .35,
-    pal: { n: .25, top: '#5a6fb5', mid: '#f09a94', hor: '#ffd9a0', sun: '#fff3cf', key: '#ffd9ae', kI: .72, sky: '#ffd9cf', gnd: '#8a7596', hI: .55, sea: '#1f8f9c', sea2: '#6fd0c4', far: '#d99aa0', near: '#a86f8c', sy: .1, fn: 140, ff: 800 },
+    pal: { n: 0, top: '#39458c', mid: '#e8748a', hor: '#ffc583', sun: '#fff1c4', key: '#ffd0a0', kI: .85, sky: '#ffc9c4', gnd: '#6a5a80', hI: .58, sea: '#1d5a78', sea2: '#3f8f9a', far: '#c9809a', near: '#7d4a78', sy: .1, fn: 130, ff: 780 },
     cars: ['taxi', 'taxi', 'red', 'white', 'blue', 'green'], vans: ['dolmus', 'minibus'], buses: ['iett', 'metro', 'mor'], moto: 'moto', low: 'low', special: ['tezgah'],
     boss: 'DEV GORİL', bird: 'DEV MARTI', wind: 'LODOS GELİYOR! TUTUN!', dust: ['#fff', '#dfe8ee', '#c9b98a', '#7fa060'], houses: { wall: ['#f3e6cf', '#eeb8a2', '#f3d59a', '#b9d4d2', '#e08a72', '#f1cdb4'], roof: ['#d2694c', '#c95d44', '#dd7c58'], h: [6, 14] }, trees: ['round', 'round', 'erguvan', 'servi'], hill: 44, sky: 'cami',
     mus: { e: .172, n: 9, root: 293.66, dr: 'D.T.D.TtT', sc: [0, 1, 4, 5, 7, 8, 10, 12, 13], mel: ['0.1.2.321', '2.3.4.343', '4.5.4.321', '2.1.0.0..', '4.6.7.654', '5.4.3.432', '3.2.1.234', '2.1.0.0.0'], w: 'sawtooth' } },
   { id: 'sf', city: 'San Francisco', bridge: 'Golden Gate', signs: ['San Francisco', 'Golden Gate Bridge'], loot: 'donut', lootName: 'donut', H: susH(66, 14), cable: '#e0563f', tower: '#e0563f', road: '#75717a', led: 0,
-    pal: { n: 0, top: '#6fb3d9', mid: '#b9dde6', hor: '#f3ece0', sun: '#fffbe8', key: '#fff0d6', kI: .74, sky: '#eef4f6', gnd: '#93a08e', hI: .56, sea: '#2a8fa6', sea2: '#8edcd2', far: '#c9d9d6', near: '#a3bfb6', sy: .3, fn: 70, ff: 560 },
+    pal: { n: 0, top: '#2f7cc4', mid: '#94c6e0', hor: '#e6e9e4', sun: '#fffbe8', key: '#fff0d6', kI: .9, sky: '#e4eef4', gnd: '#6f7f72', hI: .58, sea: '#176a84', sea2: '#4fa9a6', far: '#b4c9cc', near: '#6f978c', sy: .3, fn: 70, ff: 560 },
     cars: ['mint', 'orange', 'pink', 'blue', 'white'], vans: ['camper', 'camper2'], buses: ['tram', 'tram', 'metro'], moto: 'bike', low: 'low', special: ['seal', 'seal'],
     boss: 'DEV AHTAPOT', bird: 'DEV PELİKAN', wind: 'OKYANUS RÜZGÂRI! TUTUN!', dust: ['#fff', '#eef4f6', '#dbe8ea'], houses: { wall: ['#f7c9c0', '#bfe0d6', '#f6e3a8', '#c9cdea', '#f6e7c9', '#a8d2e0'], roof: ['#8f7f86', '#a8867a', '#7f8d96'], h: [8, 15] }, trees: ['cam', 'round', 'cam'], hill: 62, sky: 'tepe',
     mus: { e: .15, n: 8, root: 329.6, dr: 'D.TtD.T.', sc: [0, 2, 4, 7, 9, 12, 14, 16, 19], mel: ['0.2.3.2.', '4.3.2.0.', '3.4.5.4.', '3.2.0...', '5.5.4.3.', '4.3.2.3.', '2.3.2.1.', '0.0.0...'], w: 'square' } },
   { id: 'londra', city: 'Londra', bridge: 'Tower Bridge', signs: ['City of London', 'Tower Bridge'], loot: 'biskuvi', lootName: 'bisküvi', H: d => { const e = Math.min(d, P - d); return e > 490 ? 31 : 12 + 28 * (e / 490) ** 2.2 }, cable: '#5fb0d6', tower: '#dccfb4', road: '#6f6d78', led: 0,
-    pal: { n: .1, top: '#7f8fb8', mid: '#c4c3d6', hor: '#f6dcc4', sun: '#fff6e2', key: '#ffe6cc', kI: .64, sky: '#e6e3ee', gnd: '#8f8c98', hI: .62, sea: '#4f8a92', sea2: '#9cc9bd', far: '#bdb6c9', near: '#988fae', sy: .16, fn: 110, ff: 700 },
+    pal: { n: .1, top: '#4c5a86', mid: '#9a9cb8', hor: '#e6c8ae', sun: '#fff0d2', key: '#ffdcb8', kI: .72, sky: '#d2d3e4', gnd: '#6b6a7c', hI: .6, sea: '#35606c', sea2: '#6c9488', far: '#9a93ac', near: '#635c7c', sy: .16, fn: 110, ff: 700 },
     cars: ['cab', 'cab', 'mini', 'minig', 'white'], vans: ['mail'], buses: ['dd'], moto: 'bike', low: 'low', special: ['phone', 'muhafiz'],
     boss: 'DEV NÖBETÇİ', bird: 'DEV KUZGUN', wind: 'YAĞMUR FIRTINASI! TUTUN!', dust: ['#bcd8ea', '#9fc2dc', '#dcebf4'], houses: { wall: ['#c98a6c', '#b5735a', '#e6d3b4', '#d9b48f', '#efe3cc'], roof: ['#6f6a78', '#7f7886', '#5f6673'], h: [9, 17] }, trees: ['round', 'round', 'cinar'], hill: 14, sky: 'gotik',
     mus: { e: .15, n: 12, root: 293.66, dr: 'D.tT.tD.tT.t', sc: [0, 2, 4, 5, 7, 9, 11, 12, 14], mel: ['0.24.24.2...', '4.57.54.2...', '7.75.42.4...', '2.12.10.....', '4.44.57.5...', '4.42.12.4...', '5.54.22.1...', '0.00.0......'], w: 'triangle' } },
   { id: 'newyork', city: 'New York', bridge: 'Brooklyn Köprüsü', signs: ['Manhattan', 'Brooklyn Bridge'], loot: 'pizza', lootName: 'pizza', H: susH(47, 14), cable: '#b9a58f', tower: '#c79f7c', road: '#5d5a6c', led: .5,
-    pal: { n: 1, top: '#1a2350', mid: '#4a4684', hor: '#c9789a', sun: '#fff3d8', key: '#c3c4ff', kI: .5, sky: '#a9aef0', gnd: '#5a4f7c', hI: .66, sea: '#1b4f78', sea2: '#3f8fa0', far: '#6a5a98', near: '#3f3a72', sy: .3, fn: 130, ff: 780 },
+    pal: { n: 1, top: '#060a22', mid: '#262a62', hor: '#8a5488', sun: '#e9efff', key: '#a9b4ff', kI: .5, sky: '#8f97e0', gnd: '#3a355f', hI: .66, sea: '#0c2548', sea2: '#1f4f70', far: '#3d356f', near: '#1a1a44', sy: .3, fn: 130, ff: 780 },
     cars: ['nycab', 'nycab', 'nycab', 'police', 'red', 'white'], vans: ['ups'], buses: ['school', 'mta'], moto: 'bike', low: 'low', special: ['hotdog', 'musluk'],
     boss: 'ÖZGÜRLÜK HEYKELİ CANLANDI', bird: 'DEV GÜVERCİN', wind: 'KAR FIRTINASI! TUTUN!', dust: ['#fff', '#fff', '#e4ecff'], houses: { wall: ['#8a6a78', '#6f6a92', '#b0786a', '#7c86a8', '#a08a90', '#5f6288'], roof: ['#57506e', '#6b5f7c'], h: [18, 62], flat: 1 }, trees: ['round', 'cinar'], hill: 6, sky: 'gokdelen',
     mus: { e: .165, n: 8, root: 261.6, dr: 'D.tTtDtT', sc: [0, 3, 5, 6, 7, 10, 12, 15, 17], mel: ['0.12.3.4', '.4.56...', '6.54.3.2', '1.0.....', '4.45.6.5', '4.32.1.2', '6.6.5.43', '1.0.0...'], w: 'square' } },
   { id: 'sidney', city: 'Sidney', bridge: 'Harbour Köprüsü', signs: ['Circular Quay', 'Harbour Bridge'], loot: 'bumerang', lootName: 'bumerang', H: d => d < 240 || d > 960 ? 0 : 8 + 58 * (1 - ((d - 600) / 360) ** 2), cable: '#8b98a3', tower: '#e0c9a4', road: '#7b747c', led: 0,
-    pal: { n: 0, top: '#3f9fdc', mid: '#8fd3ec', hor: '#e6f5ec', sun: '#ffffff', key: '#fff3d6', kI: .78, sky: '#eaf7ff', gnd: '#a89f86', hI: .56, sea: '#1793a8', sea2: '#84e6d8', far: '#a6cfd0', near: '#7fb3a4', sy: .4, fn: 170, ff: 900 },
+    pal: { n: 0, top: '#1f74d0', mid: '#6fc0ee', hor: '#d8f0ee', sun: '#ffffff', key: '#fff3d6', kI: .95, sky: '#e4f4ff', gnd: '#857c64', hI: .6, sea: '#0f7896', sea2: '#4fc6bc', far: '#86b8c0', near: '#4f8c74', sy: .4, fn: 170, ff: 900 },
     cars: ['ute', 'ute', 'blue', 'white', 'mint'], vans: ['camper', 'camper2'], buses: ['syd'], moto: 'roo', low: 'low', special: ['croc', 'croc'],
     boss: 'DEV KANGURU', bird: 'DEV KAKADU', wind: 'KUM FIRTINASI! TUTUN!', dust: ['#e8b878', '#f3d29a', '#d99a5c'], houses: { wall: ['#f6e7c9', '#f3c9a0', '#cfe3e0', '#eab49a', '#fff3dc'], roof: ['#d2694c', '#c98a5a', '#e0836a'], h: [6, 13], towers: 22 }, trees: ['palmiye', 'palmiye', 'round'], hill: 22, sky: 'gokdelen2',
     mus: { e: .16, n: 8, root: 220, dr: 'D.D.T.Dt', sc: [0, 2, 5, 7, 9, 12, 14, 17, 19], mel: ['0...3.2.', '3.4.3...', '5.4.3.2.', '0.......', '5.5.6.5.', '4.3.4...', '3.2.0.2.', '0.......'], w: 'sawtooth', drone: 1 } },
   { id: 'tokyo', city: 'Tokyo', bridge: 'Gökkuşağı Köprüsü', signs: ['東京  Tokyo', 'Rainbow Bridge'], loot: 'susi', lootName: 'suşi', H: susH(56, 14), cable: '#f7f1ea', tower: '#f7f1ea', road: '#6a6578', led: 1,
-    pal: { n: .55, top: '#4a4a96', mid: '#c98ac0', hor: '#ffc9c4', sun: '#fff0ea', key: '#ffd0d8', kI: .62, sky: '#f0cdea', gnd: '#75679a', hI: .62, sea: '#3a6ba0', sea2: '#8fc4d4', far: '#b98ac0', near: '#7a5f9e', sy: .14, fn: 130, ff: 780 },
+    pal: { n: .65, top: '#1c1c5c', mid: '#8a4a9c', hor: '#ff9aa8', sun: '#fff0ea', key: '#ffb8c8', kI: .66, sky: '#d8aee4', gnd: '#50447c', hI: .62, sea: '#1f3f78', sea2: '#4f7fa4', far: '#84549a', near: '#472f70', sy: .14, fn: 130, ff: 780 },
     cars: ['jtaxi', 'kei', 'kei', 'white', 'pink'], vans: ['truck'], buses: ['jr'], moto: 'moto', low: 'torii', special: ['sumo'],
     boss: 'DEV KERTENKELE', bird: 'DEV TURNA', wind: 'SAKURA FIRTINASI! TUTUN!', dust: ['#ffb7c9', '#ffd3dd', '#ff9db6'], houses: { wall: ['#f6e7d9', '#c9c3dc', '#e8b9b4', '#a9b4d4', '#f0d4c0'], roof: ['#4f5a7a', '#5f6a8a', '#46506c'], h: [7, 18], towers: 40 }, trees: ['sakura', 'sakura', 'sakura', 'cam'], hill: 20, sky: 'pagoda',
     mus: { e: .17, n: 8, root: 293.66, dr: 'D..tT..t', sc: [0, 1, 5, 7, 8, 12, 13, 17, 19], mel: ['4...3.2.', '3...4...', '5.6.5.4.', '3.......', '5...4.3.', '2.3.2.1.', '0.1.2.3.', '2.......'], w: 'triangle' } }
@@ -43,25 +43,27 @@ const U = { top: { value: cur.top }, mid: { value: cur.mid }, hor: { value: cur.
 const world = new T.Group(); scene.add(world);
 const dome = new T.Mesh(new T.SphereGeometry(2000, 32, 20), new T.ShaderMaterial({
   side: T.BackSide, depthWrite: false, uniforms: U, vertexShader: 'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader: `uniform vec3 top,mid,hor,sunC,sunD;uniform float night;varying vec3 p;float h(vec2 a){return fract(sin(dot(a,vec2(12.9,78.2)))*43758.5);}
-  void main(){vec3 d=normalize(p);float y=max(d.y,0.);vec3 c=mix(hor,mid,smoothstep(0.,.24,y));c=mix(c,top,smoothstep(.14,.75,y));
-  float s=max(dot(d,sunD),0.);c+=sunC*pow(s,12.)*.16*(1.-night*.6);c=mix(c,sunC,smoothstep(.9966,.9972,s));c=mix(c,sunC,smoothstep(.991,.9966,s)*.25);
-  vec2 q=d.xz/(y+.3)*42.,g=floor(q);float r=h(g);vec2 o=fract(q)-.5;c+=step(.955,r)*smoothstep(.16,.05,length(o))*night*smoothstep(.1,.35,y)*.9;gl_FragColor=vec4(c,1.);}`}));
+  fragmentShader: `uniform vec3 top,mid,hor,sunC,sunD;uniform float night,t;varying vec3 p;
+  float h(vec2 a){return fract(sin(dot(a,vec2(12.9,78.2)))*43758.5);}
+  float ns(vec2 a){vec2 i=floor(a),f=fract(a);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
+  void main(){vec3 d=normalize(p);float y=max(d.y,0.);vec3 c=mix(hor,mid,smoothstep(0.,.2,y));c=mix(c,top,smoothstep(.12,.62,y));
+  float s=max(dot(d,sunD),0.);c+=sunC*(pow(s,900.)*1.5+pow(s,14.)*.22*(1.-night*.6));c=mix(c,sunC,smoothstep(.9982,.9988,s));
+  vec2 q=d.xz/(y+.12);float cl=ns(q*vec2(1.1,3.)+t*.01)*.6+ns(q*vec2(2.7,7.))*.4;c=mix(c,mix(hor,sunC,.4),smoothstep(.55,.85,cl)*.5*smoothstep(.02,.15,y)*(1.-night*.8));
+  vec2 g=floor(d.xz/(y+.3)*90.);c+=step(.992,h(g))*night*smoothstep(.08,.3,y)*.8;gl_FragColor=vec4(c,1.);}`}));
 const sea = new T.Mesh(new T.PlaneGeometry(4000, 4000), new T.ShaderMaterial({
   uniforms: U, vertexShader: 'varying vec3 w;void main(){vec4 a=modelMatrix*vec4(position,1.);w=a.xyz;gl_Position=projectionMatrix*viewMatrix*a;}',
-  // müzik köyündeki deniz: hücresel su ağı, kıyıda açık turkuaz ve köpük
+  // dalgalı, güneşi yansıtan deniz; kıyıda açık renk ve köpük
   fragmentShader: `uniform vec3 sea,sea2,hor,mid,sunC,sunD,eye;uniform float t,night,seg;varying vec3 w;
-  float hs(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
-  float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+vec2(1,1)),f.x),f.y);}
-  float web(vec2 p,float t){vec2 i=floor(p),f=fract(p);float a=9.,b=9.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 c=vec2(float(x),float(y));float h=hs(i+c);vec2 o=c+.5+.38*vec2(sin(t+h*6.28),cos(t*.8+h*12.))-f;float d=dot(o,o);if(d<a){b=a;a=d;}else if(d<b)b=d;}return sqrt(b)-sqrt(a);}
-  void main(){vec3 v=w-eye;float D=length(v);vec2 g=vec2(w.x,mod(-w.z,12000.));float dl=g.y-seg,e=min(dl,${P}.-dl);
-  float sh=(e-131.-ns(g*.03)*14.+ns(g*.12)*5.)/34.;vec3 c=mix(sea2,sea,smoothstep(0.,1.6,sh));c=mix(c,sea*.86,smoothstep(1.5,6.,sh)*ns(g*.012+t*.01));
-  float wb=web(g*.085+vec2(t*.07,0.)+ns(g*.05+t*.1)*.6,t*.6),ca=smoothstep(.1,.0,wb)*mix(.4,1.,ns(g*.03+t*.08));c+=mix(sea2,vec3(1.),.35)*ca*.3*smoothstep(620.,80.,D)*(1.-night*.45);
-  float sw=sin(t*.7+g.x*.03)*.5+.5,ln=sh*34.-sw*3.+2.;c=mix(c,vec3(1.),smoothstep(1.5,.5,abs(ln+ns(g*.3+t*.3)*2.-1.))*.85);
-  vec2 s=normalize(v.xz);float gl=pow(max(dot(s,normalize(sunD.xz)),0.),26.);vec2 q=g*.34+vec2(0.,t*.6);float sp=step(.8,ns(q)+.22*sin(t*1.6+hs(floor(q))*40.));c+=sunC*gl*(sp*.5+.13)*smoothstep(20.,200.,D);
-  c=mix(c,mix(hor,mid,.25),smoothstep(260.,1100.,D)*.85);gl_FragColor=vec4(c,1.);}`}));
+  void main(){vec3 v=w-eye;float D=length(v);v/=D;vec2 p=vec2(w.x,-mod(-w.z,12000.));float f=1./(1.+D*.004),dl=-p.y-seg,e=min(dl,${P}.-dl);
+  vec2 n=vec2(sin(p.x*.13+t*.9+sin(p.y*.07))+.6*sin(p.y*.31-t*1.3+p.x*.2),sin(p.y*.11-t*.7+sin(p.x*.09))+.6*sin(p.x*.37+t*1.1-p.y*.23))*f;
+  vec3 N=normalize(vec3(n.x*.09,1.,n.y*.09));float fr=pow(1.-max(dot(-v,N),0.),3.);
+  float sh=(e-131.-n.x*4.)/34.;vec3 b=mix(sea2,sea,smoothstep(0.,1.6,sh));
+  vec3 c=mix(b,mix(hor,mid,.4),clamp(fr*.7,0.,1.));c+=b*.35*(n.x+n.y)*.4;
+  float s=max(dot(reflect(v,N),sunD),0.);c+=sunC*(pow(s,60.)*.55+pow(s,400.));
+  float ln=sh*34.-sin(t*.7+p.x*.03)*1.5+.5;c=mix(c,vec3(1.),smoothstep(1.5,.5,abs(ln-1.))*.7*(1.-night*.4));
+  c=mix(c,hor,smoothstep(250.,1000.,D)*.92);gl_FragColor=vec4(c,1.);}`}));
 sea.rotation.x = -Math.PI / 2; sea.position.y = SEA; world.add(dome, sea);
-const cloudM = new T.MeshLambertMaterial({ fog: false }), clouds = new T.Group(); world.add(clouds);
+const cloudM = new T.MeshLambertMaterial({ fog: false }), clouds = new T.Group(); clouds.visible = false; world.add(clouds); // bulutlar gökyüzü boyasında
 for (let i = 0; i < 13; i++) { const a = [], n = 5 + i % 3; for (let k = 0; k < n; k++) { const r = 26 - Math.abs(k - (n - 1) / 2) * 7 + rnd(4); a.push([el3(r, 1.15, .72, .8, 14), '#fff', (k - (n - 1) / 2) * 27, r * .3, rnd(-6, 6)]) } const m = new T.Mesh(merge(a), cloudM), u = -1.35 + i * .225; m.position.set(Math.sin(u) * 1150, 190 + (i * 97 % 210), -Math.cos(u) * 1150); m.lookAt(0, m.position.y, 0); m.scale.setScalar(rnd(.7, 1.25)); clouds.add(m) }
 function skyTex(kind, near) { // ufuktaki şehir silueti
   const c = document.createElement('canvas'); c.width = 4096; c.height = 256; const x = c.getContext('2d'); x.fillStyle = '#fff'; let seed = kind.length * 7 + (near ? 3 : 1); const rn = (a, b) => { seed = (seed * 16807) % 2147483647; return a + (seed % 10000) / 10000 * (b - a) }; for (let i = 0; i < 5; i++) rn(0, 1);
